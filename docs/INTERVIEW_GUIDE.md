@@ -1,90 +1,106 @@
-# Interview Guide — Named Entity Recognition
+# My interview notes - Named Entity Recognition
 
-Simple English notes to explain this project in an interview.
+These are my own notes in simple English, so I can explain this
+project properly in interview. I am from Mechanical branch and
+learning ML side by side, so I kept answers simple and honest.
 
-## 1-minute intro
+## My 1 minute intro
 
 "Sir, I built a Named Entity Recognition web app. User types a
 sentence, and my app finds person names, company names, places and
 dates in that sentence and highlights them. Backend is Flask with a
 scikit-learn logistic regression model. Frontend is React. I trained
-the model on a small hand-made dataset using BIO tags and token
-features like capital letters and previous/next words. Dates are
-found using a regex rule."
+the model on a small hand-made dataset using BIO tags and word
+features like capital letters and previous/next words. Dates I am
+finding using regex rule because date pattern is fixed."
 
 ## What is NER?
 
-NER means finding important names in text — who (person), which
-company (organisation), where (location), when (date).
-Example: "Rahul Sharma works at Google in Bangalore" gives
+NER means finding important names in text. Who is the person, which
+company, where is the place, when is the date.
+Example - "Rahul Sharma works at Google in Bangalore" gives
 PERSON = Rahul Sharma, ORG = Google, LOC = Bangalore.
 
 ## What are BIO tags?
 
-The model predicts one tag for every word:
-- `B-PERSON` = beginning of a person name
-- `I-PERSON` = inside/continuing the same name (Sharma)
-- `O` = outside, normal word
+Model predicts one tag for every word.
+- `B-PERSON` = beginning of person name, like Rahul
+- `I-PERSON` = continuing same name, like Sharma
+- `O` = normal word, not an entity
 
-This helps the model know where one entity ends and next begins.
+This is needed because model should know where one name ends and
+next name starts. Only PERSON tag for both words is not enough,
+two names side by side will get mixed.
 
-## Why logistic regression, not deep learning?
+## Why logistic regression? Why not deep learning?
 
-My dataset is small, so a simple model is correct choice.
-Deep learning needs big data. Logistic regression with good features
-learns fast, runs on normal laptop, and I can explain every feature.
-In future I can try CRF or BERT with a real dataset.
+My dataset is very small, only 164 sentences made by me. Deep
+learning needs big data, it will not learn properly from this much
+data. Logistic regression with good features learns fast, runs on
+normal laptop, and I can explain every feature I used.
+In future if I train on real big dataset, then I can try CRF or BERT.
 
 ## Which features did you use?
 
-For each word: is first letter capital, word shape, first 3 and
-last 3 letters, previous word, next word, position in sentence.
-Previous word is very useful — after "works at" a company usually
-comes, after "in" a place usually comes.
+For each word - first letter capital or not, word shape, first 3
+and last 3 letters, previous word, next word, position in sentence.
+Previous word is very useful. After "works at" company usually
+comes, after "in" place usually comes. Model learns this pattern.
 
-## How did you measure score?
+## How did you check score?
 
-I split data 80% train, 20% test. I measured precision, recall and
-F1 at entity level, meaning full name must match, not only one word.
-Score was 1.0 on my test set, but I will honestly say data is small
-and hand-made, so test sentences are similar to training. On real
-text score will be lower. Interviewers respect honesty here.
+I split data 80% train, 20% test. Train 131 sentences, test 33
+sentences. I measured precision, recall and F1 at entity level,
+means full name should match, not only one word.
+Score came 1.0 on my test set, but I will say honestly that data is
+small and hand-made, so test sentences are similar to training
+sentences. On real text score will be lower. I should not claim
+big accuracy which I did not measure on real data.
 
-## How does frontend talk to backend?
+## How frontend talks to backend?
 
-React sends the sentence to Flask `/predict` API as JSON.
+React sends sentence to Flask `/predict` API in JSON format.
 Flask returns entities with text, label, start and end position.
 React uses start/end to highlight those parts in different colours.
+Frontend is on port 5173, backend on 5000, so I used proxy in Vite
+config and CORS in Flask.
 
 ## Why regex for dates?
 
-Dates follow fixed patterns like "28 December 2026" or
-"28/12/2026". A rule is more reliable than ML for this.
-Using rules + ML together is common in real NLP systems.
+Dates follow fixed pattern like "28 December 2026" or "28/12/2026".
+For fixed pattern, rule is more reliable than ML. In real NLP
+systems also rules and ML are used together many times.
 
-## Likely questions and short answers
+## Questions they may ask
 
 **Q: What if name is in lowercase, like "rahul works at google"?**
-A: Model may miss it, because capital letter is a strong feature.
-More training data with lowercase examples will improve this.
+A: Model may miss it, because capital letter is a strong feature
+in my model. If I add lowercase examples in training data, it will
+improve.
 
 **Q: How will you improve this project?**
 A: Train on CoNLL-2003 real dataset, add more labels like MONEY,
-and try CRF or a transformer model like BERT.
+and try CRF or transformer model like BERT.
 
 **Q: What is precision and recall?**
-A: Precision = out of entities I predicted, how many were correct.
-Recall = out of real entities, how many I found. F1 is balance
-of both.
+A: Precision means out of entities I predicted, how many were
+correct. Recall means out of real entities, how many I found.
+F1 is balance of both.
 
 **Q: Why Flask?**
-A: Model is in Python, Flask is simple to make APIs in Python.
+A: My model is in Python, and Flask is simple for making APIs in
+Python. That is the main reason.
 
-## Honest limitations to say yourself
+**Q: You are from Mechanical, why ML project?**
+A: I am interested in software and ML side also, so I am learning
+it side by side with my branch subjects. This project I made to
+learn full flow, not only theory.
+
+## Limitations I should say myself
 
 - Small hand-made data, not real-world data
-- Only 4 entity types
-- Works best on simple, correctly capitalised sentences
+- Only 4 entity types - PERSON, ORG, LOC, DATE
+- Works best on simple sentences with proper capital letters
 
-Saying limitations yourself shows maturity. Do not claim big
-accuracy numbers that you did not measure on real data.
+Saying limitations myself is better than interviewer finding it.
+Honesty is important here.
