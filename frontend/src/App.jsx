@@ -1,12 +1,14 @@
 import { useState } from "react";
 
-const samples = [
+// sample sentences for trying quickly
+const tryThese = [
   "Rahul Sharma works at Google in Bangalore.",
   "Priya Patel joined Microsoft last year and moved to Hyderabad.",
   "The meeting in New Delhi was attended by Amit Kumar on 28 December 2026.",
 ];
 
-const colors = {
+// different colour for each label, easy to see in result
+const labelColors = {
   PERSON: "#ffe0b2",
   ORG: "#bbdefb",
   LOC: "#c8e6c9",
@@ -14,7 +16,7 @@ const colors = {
 };
 
 export default function App() {
-  const [text, setText] = useState(samples[0]);
+  const [sentence, setSentence] = useState(tryThese[0]);
   const [entities, setEntities] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -28,7 +30,7 @@ export default function App() {
       const res = await fetch("/api/predict", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text }),
+        body: JSON.stringify({ text: sentence }),
       });
       const data = await res.json();
 
@@ -38,35 +40,36 @@ export default function App() {
       }
       setEntities(data.entities);
     } catch (err) {
+      // mostly this error comes when Flask is not running
       setError("Backend is not running. Start Flask on port 5000 first.");
     } finally {
       setLoading(false);
     }
   }
 
-  // build highlighted text from entity positions
+  // making highlighted sentence using start/end positions from backend
   function highlightedText() {
-    if (entities.length === 0) return text;
+    if (entities.length === 0) return sentence;
 
     const parts = [];
     let last = 0;
 
     entities.forEach((entity, i) => {
-      parts.push(text.slice(last, entity.start));
+      parts.push(sentence.slice(last, entity.start));
       parts.push(
         <mark
           key={i}
-          style={{ background: colors[entity.label] || "#eee" }}
+          style={{ background: labelColors[entity.label] || "#eee" }}
           title={entity.label}
         >
-          {text.slice(entity.start, entity.end)}
+          {sentence.slice(entity.start, entity.end)}
           <small> {entity.label}</small>
         </mark>
       );
       last = entity.end;
     });
 
-    parts.push(text.slice(last));
+    parts.push(sentence.slice(last));
     return parts;
   }
 
@@ -79,24 +82,24 @@ export default function App() {
 
       <textarea
         rows="4"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
+        value={sentence}
+        onChange={(e) => setSentence(e.target.value)}
         placeholder="Type a sentence here..."
       />
 
       <div className="buttons">
-        <button onClick={findEntities} disabled={loading || !text.trim()}>
+        <button onClick={findEntities} disabled={loading || !sentence.trim()}>
           {loading ? "Finding..." : "Find Entities"}
         </button>
       </div>
 
       <div className="samples">
         <p>Try a sample:</p>
-        {samples.map((sample) => (
+        {tryThese.map((sample) => (
           <button
             key={sample}
             className="sample-btn"
-            onClick={() => setText(sample)}
+            onClick={() => setSentence(sample)}
           >
             {sample}
           </button>
