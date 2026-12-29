@@ -1,9 +1,8 @@
-"""
-Simple tests. Run from project root:
-  python -m pytest tests/ -v
-or without pytest:
-  python tests/test_ner.py
-"""
+# small tests I wrote to check basic things are working
+# run from project root:
+#   python tests/test_ner.py
+# or with pytest:
+#   python -m pytest tests/ -v
 
 import os
 import sys
