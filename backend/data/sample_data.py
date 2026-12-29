@@ -1,16 +1,13 @@
-"""
-Small hand-made training data for the NER model.
-
-I wrote sentence templates and filled them with different names,
-companies and places. This is not a big real dataset like CoNLL-2003,
-it is only for learning how NER training works.
-
-Each sentence is a list of (word, tag) pairs.
-Tags use BIO format:
-  B-PERSON = first word of a person name
-  I-PERSON = next words of the same person name
-  O        = not an entity
-"""
+# my training data - small and hand-made by me
+# I took some sentence templates and filled different names,
+# companies and places in them. total 164 sentences.
+# this is NOT a big real dataset like CoNLL-2003, I made it
+# only to learn how NER training works.
+#
+# every sentence is list of (word, tag)
+# B-PERSON = first word of person name
+# I-PERSON = next word of same name, like Sharma in Rahul Sharma
+# O = normal word, not an entity
 
 people = [
     "Rahul Sharma", "Priya Patel", "Amit Kumar", "Sneha Reddy",
@@ -36,7 +33,7 @@ places = [
 
 
 def tag_words(text, label):
-    """Split an entity like 'Rahul Sharma' into BIO tagged words."""
+    # "Rahul Sharma" -> [("Rahul", "B-PERSON"), ("Sharma", "I-PERSON")]
     words = text.split()
     tagged = [(words[0], "B-" + label)]
     for word in words[1:]:
@@ -44,7 +41,8 @@ def tag_words(text, label):
     return tagged
 
 
-def plain(text):
+def normal_words(text):
+    # normal words get O tag
     return [(word, "O") for word in text.split()]
 
 
@@ -60,71 +58,72 @@ def make_sentences():
 
         sentences.append(
             tag_words(person, "PERSON")
-            + plain("works at")
+            + normal_words("works at")
             + tag_words(company, "ORG")
-            + plain("in")
+            + normal_words("in")
             + tag_words(place, "LOC")
             + [(".", "O")]
         )
         sentences.append(
             tag_words(person, "PERSON")
-            + plain("joined")
+            + normal_words("joined")
             + tag_words(company, "ORG")
-            + plain("last year")
+            + normal_words("last year")
             + [(".", "O")]
         )
         sentences.append(
-            plain("the meeting in")
+            normal_words("the meeting in")
             + tag_words(place, "LOC")
-            + plain("was attended by")
+            + normal_words("was attended by")
             + tag_words(person, "PERSON")
             + [(".", "O")]
         )
         sentences.append(
             tag_words(person, "PERSON")
-            + plain("and")
+            + normal_words("and")
             + tag_words(other_person, "PERSON")
-            + plain("visited")
+            + normal_words("visited")
             + tag_words(place, "LOC")
-            + plain("together")
+            + normal_words("together")
             + [(".", "O")]
         )
         sentences.append(
             tag_words(company, "ORG")
-            + plain("opened a new office in")
+            + normal_words("opened a new office in")
             + tag_words(place, "LOC")
             + [(".", "O")]
         )
         sentences.append(
-            plain("students from")
+            normal_words("students from")
             + tag_words(place, "LOC")
-            + plain("applied to")
+            + normal_words("applied to")
             + tag_words(company, "ORG")
-            + plain("for internships")
+            + normal_words("for internships")
             + [(".", "O")]
         )
         sentences.append(
             tag_words(person, "PERSON")
-            + plain("moved from")
+            + normal_words("moved from")
             + tag_words(place, "LOC")
-            + plain("to")
+            + normal_words("to")
             + tag_words(other_place, "LOC")
-            + plain("for a job at")
+            + normal_words("for a job at")
             + tag_words(other_company, "ORG")
             + [(".", "O")]
         )
         sentences.append(
-            plain("my friend")
+            normal_words("my friend")
             + tag_words(person, "PERSON")
-            + plain("studies in")
+            + normal_words("studies in")
             + tag_words(place, "LOC")
             + [(".", "O")]
         )
 
-    # some sentences with no entity, so model learns normal words also
-    sentences.append(plain("the cat is sitting on the mat ."))
-    sentences.append(plain("i like to play cricket on sunday ."))
-    sentences.append(plain("she is reading a book in the library ."))
-    sentences.append(plain("we should finish the assignment before friday ."))
+    # few sentences with no entity at all, otherwise model will
+    # try to find name in every sentence
+    sentences.append(normal_words("the cat is sitting on the mat ."))
+    sentences.append(normal_words("i like to play cricket on sunday ."))
+    sentences.append(normal_words("she is reading a book in the library ."))
+    sentences.append(normal_words("we should finish the assignment before friday ."))
 
     return sentences
