@@ -1,12 +1,6 @@
-"""
-Main NER logic: tokenizing, features and prediction.
-
-Approach is simple and honest:
-- A logistic regression model learns BIO tags from token features
-  (capital letter, word ending, previous/next word, position etc.)
-- Dates like 28 December 2026 or 28/12/2026 are found with a regex
-  rule, because dates follow a fixed pattern.
-"""
+# main file for my NER project
+# idea is simple - logistic regression predicts a tag for every word
+# dates I am finding with regex because date pattern is fixed, ML is not needed there
 
 import re
 import pickle
@@ -14,12 +8,14 @@ import os
 
 MODEL_PATH = os.path.join(os.path.dirname(__file__), "model.pkl")
 
-# words that often come just before a person / company / place
-PERSON_HINTS = {"mr", "mrs", "miss", "dr", "by", "friend"}
-ORG_HINTS = {"at", "joined", "to", "company"}
-LOC_HINTS = {"in", "from", "to", "visited", "at"}
+# these words usually come before a name / company / place
+# example - "works at Google", "in Bangalore", "attended by Amit"
+person_hint_words = {"mr", "mrs", "miss", "dr", "by", "friend"}
+org_hint_words = {"at", "joined", "to", "company"}
+loc_hint_words = {"in", "from", "to", "visited", "at"}
 
-DATE_PATTERN = re.compile(
+# matches 28 December 2026, 28/12/2026 and 2026-12-28 type dates
+date_pattern = re.compile(
     r"\b(\d{1,2}\s+(January|February|March|April|May|June|July|August|"
     r"September|October|November|December)\s+\d{4}"
     r"|\d{1,2}/\d{1,2}/\d{4}|\d{4}-\d{2}-\d{2})\b"
@@ -27,19 +23,21 @@ DATE_PATTERN = re.compile(
 
 
 def tokenize(text):
-    """Split text into words and keep start/end position of each word."""
-    tokens = []
-    for match in re.finditer(r"[A-Za-z]+|\d+|[^\sA-Za-z\d]", text):
-        tokens.append({
-            "text": match.group(),
-            "start": match.start(),
-            "end": match.end(),
+    # splitting into words but also keeping start/end
+    # frontend needs start/end to highlight the name
+    words_list = []
+    for m in re.finditer(r"[A-Za-z]+|\d+|[^\sA-Za-z\d]", text):
+        words_list.append({
+            "text": m.group(),
+            "start": m.start(),
+            "end": m.end(),
         })
-    return tokens
+    return words_list
 
 
 def word_shape(word):
     # Rahul -> Xxxxx, TCS -> XXX, delhi -> xxxxx
+    # this helps model understand capital pattern
     shape = ""
     for ch in word:
         if ch.isupper():
@@ -54,11 +52,11 @@ def word_shape(word):
 
 
 def token_features(tokens, index):
-    """Features for one token. tokens is a list of plain words."""
+    # features for one word. tokens is just list of words (strings)
     word = tokens[index]
     lower = word.lower()
 
-    features = {
+    feat = {
         "bias": 1.0,
         "word.lower": lower,
         "word.shape": word_shape(word),
@@ -71,24 +69,26 @@ def token_features(tokens, index):
         "is_first": index == 0,
     }
 
+    # previous word is very useful. after "at" mostly company comes,
+    # after "in" mostly place comes
     if index > 0:
-        prev = tokens[index - 1]
-        features["prev.lower"] = prev.lower()
-        features["prev.is_title"] = prev.istitle()
-        features["prev.is_person_hint"] = prev.lower() in PERSON_HINTS
-        features["prev.is_org_hint"] = prev.lower() in ORG_HINTS
-        features["prev.is_loc_hint"] = prev.lower() in LOC_HINTS
+        prev_word = tokens[index - 1]
+        feat["prev.lower"] = prev_word.lower()
+        feat["prev.is_title"] = prev_word.istitle()
+        feat["prev.is_person_hint"] = prev_word.lower() in person_hint_words
+        feat["prev.is_org_hint"] = prev_word.lower() in org_hint_words
+        feat["prev.is_loc_hint"] = prev_word.lower() in loc_hint_words
     else:
-        features["BOS"] = True
+        feat["BOS"] = True
 
     if index < len(tokens) - 1:
-        nxt = tokens[index + 1]
-        features["next.lower"] = nxt.lower()
-        features["next.is_title"] = nxt.istitle()
+        next_word = tokens[index + 1]
+        feat["next.lower"] = next_word.lower()
+        feat["next.is_title"] = next_word.istitle()
     else:
-        features["EOS"] = True
+        feat["EOS"] = True
 
-    return features
+    return feat
 
 
 def load_model():
@@ -99,7 +99,8 @@ def load_model():
 
 
 def tags_to_entities(text, tokens, tags):
-    """Convert BIO tags back into entities with start/end positions."""
+    # converting BIO tags back to full names
+    # B-PERSON I-PERSON -> one entity "Rahul Sharma"
     entities = []
     current = None
 
@@ -137,23 +138,24 @@ def predict(text, model=None):
     if not words:
         return []
 
-    features = [token_features(words, i) for i in range(len(words))]
-    tags = list(model.predict(features))
+    all_features = [token_features(words, i) for i in range(len(words))]
+    tags = list(model.predict(all_features))
 
-    # small cleanup: I- tag without B- before it becomes B-
+    # small fix - sometimes model gives I- tag without B- before it
+    # in that case just treat it as starting of entity
     for i, tag in enumerate(tags):
         if tag.startswith("I-") and (i == 0 or tags[i - 1] == "O"):
             tags[i] = "B-" + tag[2:]
 
     entities = tags_to_entities(text, tokens, tags)
 
-    # dates are found by rule, they follow a fixed pattern
-    for match in DATE_PATTERN.finditer(text):
+    # adding dates separately using regex
+    for m in date_pattern.finditer(text):
         entities.append({
-            "text": match.group(),
+            "text": m.group(),
             "label": "DATE",
-            "start": match.start(),
-            "end": match.end(),
+            "start": m.start(),
+            "end": m.end(),
         })
 
     entities.sort(key=lambda e: e["start"])

@@ -1,10 +1,7 @@
-"""
-Train the NER model and check its score.
-
-Run:  python train.py
-It trains on 80% sentences, tests on remaining 20%,
-prints precision / recall / F1 and saves model.pkl
-"""
+# training file
+# run: python train.py
+# 80% sentences for training, 20% for testing
+# prints precision / recall / F1 and saves model.pkl
 
 import json
 import pickle
@@ -20,8 +17,10 @@ from data.sample_data import make_sentences
 from ner import token_features, MODEL_PATH
 
 
-def get_entities(tags):
-    """Convert BIO tags of one sentence into set of (start, end, label)."""
+def find_entities(tags):
+    # BIO tags of one sentence -> set of (start, end, label)
+    # I need this because score should be on full entity,
+    # not on single word. "Rahul Sharma" full should match.
     entities = set()
     start = None
     label = None
@@ -39,12 +38,12 @@ def get_entities(tags):
 
 def main():
     sentences = make_sentences()
-    random.seed(42)
+    random.seed(42)  # fixed seed so result is same every time
     random.shuffle(sentences)
 
-    split = int(len(sentences) * 0.8)
-    train_data = sentences[:split]
-    test_data = sentences[split:]
+    split_point = int(len(sentences) * 0.8)
+    train_data = sentences[:split_point]
+    test_data = sentences[split_point:]
 
     X_train, y_train = [], []
     for sentence in train_data:
@@ -53,13 +52,14 @@ def main():
             X_train.append(token_features(words, i))
             y_train.append(tag)
 
+    # DictVectorizer converts my feature dict into numbers
     model = Pipeline([
         ("vectorizer", DictVectorizer(sparse=True)),
         ("classifier", LogisticRegression(max_iter=1000)),
     ])
     model.fit(X_train, y_train)
 
-    # check score on test sentences (entity level, not word level)
+    # now checking score on test sentences
     total_true = total_pred = total_correct = 0
     y_true_all, y_pred_all = [], []
 
@@ -72,8 +72,8 @@ def main():
         y_true_all.extend(true_tags)
         y_pred_all.extend(pred_tags)
 
-        true_entities = get_entities(true_tags)
-        pred_entities = get_entities(pred_tags)
+        true_entities = find_entities(true_tags)
+        pred_entities = find_entities(pred_tags)
         total_true += len(true_entities)
         total_pred += len(pred_entities)
         total_correct += len(true_entities & pred_entities)
@@ -103,6 +103,7 @@ def main():
     print(f"Entity F1 score : {f1:.4f}")
     print(f"Token F1 (weighted): {token_f1:.4f}")
     print()
+    # score looks very high but data is small and made by me only
     print("Note: data is small and hand-made, so score will be high.")
     print("On real news text, score will be lower.")
 

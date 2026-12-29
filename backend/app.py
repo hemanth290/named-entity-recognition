@@ -1,9 +1,6 @@
-"""
-Flask backend for Named Entity Recognition project.
-
-Run train.py first, then:  python app.py
-API runs on http://localhost:5000
-"""
+# Flask backend for my NER project
+# first run train.py, then python app.py
+# API will run on http://localhost:5000
 
 from flask import Flask, request, jsonify
 from flask_cors import CORS
@@ -11,11 +8,11 @@ from flask_cors import CORS
 from ner import predict, load_model
 
 app = Flask(__name__)
-CORS(app)
+CORS(app)  # frontend is on different port so CORS is needed
 
-model = load_model()
+ner_model = load_model()
 
-EXAMPLES = [
+sample_sentences = [
     "Rahul Sharma works at Google in Bangalore.",
     "Priya Patel joined Microsoft last year and moved to Hyderabad.",
     "The meeting in New Delhi was attended by Amit Kumar on 28 December 2026.",
@@ -27,7 +24,7 @@ EXAMPLES = [
 def health():
     return jsonify({
         "status": "ok",
-        "model_loaded": model is not None,
+        "model_loaded": ner_model is not None,
     })
 
 
@@ -40,7 +37,7 @@ def labels():
 
 @app.route("/examples")
 def examples():
-    return jsonify({"examples": EXAMPLES})
+    return jsonify({"examples": sample_sentences})
 
 
 @app.route("/predict", methods=["POST"])
@@ -51,10 +48,10 @@ def predict_entities():
     if not text:
         return jsonify({"error": "Please send some text"}), 400
 
-    if model is None:
+    if ner_model is None:
         return jsonify({"error": "Model not trained. Run train.py first"}), 500
 
-    entities = predict(text, model)
+    entities = predict(text, ner_model)
     return jsonify({
         "text": text,
         "entities": entities,
